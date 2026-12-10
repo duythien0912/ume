@@ -108,7 +108,6 @@ class DioPluggableState extends State<DioInspector> {
             ],
           ),
         ),
-        const Divider(),
         Expanded(
           child: requests.isEmpty
               ? EmptyHint(
@@ -117,12 +116,11 @@ class DioPluggableState extends State<DioInspector> {
                       : 'No requests yet. Dio calls show up here.',
                   icon: Icons.wifi_tethering_rounded,
                 )
-              : ListView.separated(
+              : ListView.builder(
                   padding: EdgeInsets.only(
                     bottom: MediaQuery.paddingOf(context).bottom + 8,
                   ),
                   itemCount: requests.length,
-                  separatorBuilder: (_, __) => const Divider(),
                   itemBuilder: (_, int index) {
                     final response = requests[index];
                     final expanded = identical(response, _expanded);
