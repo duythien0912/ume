@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   dio: ^5.7.0
   debug_panel_dio: ^1.1.0
+  device_info_plus: ^11.1.1
+  package_info_plus: ^8.1.1
 
 dev_dependencies:
   debug_panel_core: ^1.0.0

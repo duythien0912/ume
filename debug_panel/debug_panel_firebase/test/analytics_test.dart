@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:debug_panel_core/debug_panel_core.dart';
 import 'package:debug_panel_dio/debug_panel_dio.dart';
+// ignore: implementation_imports
+import 'package:debug_panel_dio/src/instances.dart';
 import 'package:debug_panel_firebase/debug_panel_firebase.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +46,13 @@ void main() {
     DebugPanelAnalytics.firebaseAppId = '1:123:android:abc';
     DebugPanelAnalytics.appInstanceId = 'f00d';
     DebugPanelAnalytics.userId = 'member-1';
+    DebugPanelAnalytics.reset();
+    DebugPanelAnalytics.defaultScreenClass = 'MainActivity';
+    DebugPanelAnalytics.sessionId = () async => 1796721737;
+    DebugPanelAnalytics.loadAppInfo = () async => <String, Object?>{
+      'platform': 'ANDROID',
+      'app_info': <String, Object?>{'id': 'com.example', 'version': '3.3.9'},
+    };
   });
 
   tearDown(() {
@@ -104,6 +113,56 @@ void main() {
       ),
     );
     expect(curl, contains('"nan":"NaN"'));
+  });
+
+  test('shown body adds what the SDK attaches; the cURL leaves it out', () async {
+    InspectorInstance.httpContainer.clearRequests();
+    DebugPanelAnalytics.logEvent('screen_view', <String, Object?>{
+      'screen_name': 'splash',
+    });
+    DebugPanelAnalytics.logEvent('screen_view', <String, Object?>{
+      'screen_name': 'home',
+      'screen_class': '/home',
+    });
+    DebugPanelAnalytics.logEvent('login', <String, Object?>{'method': 'otp'});
+    await DebugPanelAnalytics.flush();
+
+    // The list is newest first.
+    final rows = InspectorInstance.httpContainer.requests.reversed.toList();
+    Map<String, Object?> sdk(int i) =>
+        (rows[i].requestOptions.data as Map)['firebase_sdk']
+            as Map<String, Object?>;
+    expect(rows.map((r) => externalRequestOf(r)!.title).toList(), <String>[
+      'screen_view',
+      'screen_view',
+      'login',
+    ]);
+    expect(sdk(0)['event_params'], <String, Object?>{
+      'firebase_event_origin': 'app',
+      'firebase_screen': 'splash',
+      'firebase_screen_class': 'MainActivity',
+      'ga_session_id': 1796721737,
+    });
+    expect(sdk(1)['event_params'], <String, Object?>{
+      'firebase_event_origin': 'app',
+      'firebase_screen': 'home',
+      'firebase_screen_class': '/home',
+      'firebase_previous_screen': 'splash',
+      'firebase_previous_class': 'MainActivity',
+      'ga_session_id': 1796721737,
+    });
+    // Other events carry the current screen, not the previous one.
+    expect(sdk(2)['event_params'], <String, Object?>{
+      'firebase_event_origin': 'app',
+      'firebase_screen': 'home',
+      'firebase_screen_class': '/home',
+      'ga_session_id': 1796721737,
+    });
+    expect(sdk(2)['platform'], 'ANDROID');
+    expect(sdk(2)['app_info'], containsPair('version', '3.3.9'));
+    final curl = externalRequestOf(rows[2])!.curl!;
+    expect(curl, isNot(contains('firebase_sdk')));
+    expect(curl, contains('"params":{"method":"otp"}'));
   });
 
   testWidgets('events show in Network, copy as cURL, and hide with GA4', (
