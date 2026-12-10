@@ -177,7 +177,7 @@ class Tag extends StatelessWidget {
     return Container(
       width: width,
       alignment: width == null ? null : Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(5),

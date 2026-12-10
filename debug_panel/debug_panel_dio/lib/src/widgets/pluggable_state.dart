@@ -176,12 +176,6 @@ class _RequestRow extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: expanded ? DebugPanelColors.surface : null,
-        border: Border(
-          left: BorderSide(
-            color: expanded ? DebugPanelColors.accent : Colors.transparent,
-            width: 2,
-          ),
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,13 +197,13 @@ class _RequestRow extends StatelessWidget {
                     child: external == null
                         ? Tag(
                             label: text.method,
-                            color: DebugPanelColors.textMuted,
-                            width: 58,
+                            color: DebugPanelColors.method(text.method),
+                            width: 44,
                           )
                         : Tag(
                             label: external.source,
-                            color: DebugPanelColors.textMuted,
-                            width: 58,
+                            color: DebugPanelColors.warning,
+                            width: 44,
                           ),
                   ),
                   const SizedBox(width: 10),
