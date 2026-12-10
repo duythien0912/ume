@@ -192,31 +192,12 @@ class _RequestRow extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: external == null
-                        ? Tag(
-                            label: text.method,
-                            color: DebugPanelColors.method(text.method),
-                            width: 44,
-                          )
-                        : Tag(
-                            label: external.source,
-                            color: DebugPanelColors.warning,
-                            width: 44,
-                          ),
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          external?.title ??
-                              '${uri.path.isEmpty ? '/' : uri.path}'
-                                  '${uri.hasQuery ? '?${uri.query}' : ''}',
-                          maxLines: expanded ? null : 1,
-                          overflow: expanded ? null : TextOverflow.ellipsis,
+                          external?.title ?? uri.toString(),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
@@ -228,6 +209,25 @@ class _RequestRow extends StatelessWidget {
                         Text.rich(
                           TextSpan(
                             children: <InlineSpan>[
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: external == null
+                                      ? Tag(
+                                          label: text.method,
+                                          color: DebugPanelColors.method(
+                                            text.method,
+                                          ),
+                                          width: 44,
+                                        )
+                                      : Tag(
+                                          label: external.source,
+                                          color: DebugPanelColors.warning,
+                                          width: 44,
+                                        ),
+                                ),
+                              ),
                               TextSpan(
                                 text: external != null
                                     ? external.status
