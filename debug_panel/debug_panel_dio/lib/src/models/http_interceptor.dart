@@ -37,7 +37,8 @@ class DebugPanelDioInterceptor extends Interceptor {
   @override
   void onError(DioException exception, ErrorInterceptorHandler handler) {
     // Network failures and timeouts have no response; record the error itself.
-    final response = exception.response ??
+    final response =
+        exception.response ??
         Response<dynamic>(
           requestOptions: exception.requestOptions,
           statusMessage: exception.message ?? exception.type.name,

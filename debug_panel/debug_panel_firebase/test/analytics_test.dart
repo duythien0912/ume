@@ -133,7 +133,7 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    expect(find.text('/v1/me'), findsOneWidget);
+    expect(find.text('https://api.test/v1/me'), findsOneWidget);
     expect(find.text('purchase'), findsOneWidget);
     expect(find.textContaining('Logged', findRichText: true), findsOneWidget);
     expect(find.text('ignored'), findsNothing);
@@ -161,7 +161,7 @@ void main() {
     await tester.tap(find.byTooltip('Hide GA4 rows'));
     await tester.pumpAndSettle();
     expect(find.text('purchase'), findsNothing);
-    expect(find.text('/v1/me'), findsOneWidget);
+    expect(find.text('https://api.test/v1/me'), findsOneWidget);
     expect(find.text('1 requests · 1 hidden'), findsOneWidget);
 
     // Events logged while hidden stay hidden until switched back on.

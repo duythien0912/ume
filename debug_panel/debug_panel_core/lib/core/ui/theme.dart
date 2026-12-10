@@ -24,28 +24,12 @@ class DebugPanelColors {
   static const Color jsonNumber = info;
   static const Color jsonLiteral = info;
 
-  /// GET green, POST purple, PUT/PATCH amber, DELETE red, anything else blue.
-  static Color method(String method) {
-    switch (method) {
-      case 'GET':
-        return success;
-      case 'POST':
-        return accent;
-      case 'PUT':
-      case 'PATCH':
-        return warning;
-      case 'DELETE':
-        return danger;
-      default:
-        return info;
-    }
-  }
-
-  /// Only failures stand out: 4xx amber, 5xx and no response red.
+  /// 2xx green, 3xx blue, 4xx amber, 5xx and no response red.
   static Color status(int? code) {
     if (code == null || code >= 500) return danger;
     if (code >= 400) return warning;
-    return textMuted;
+    if (code >= 300) return info;
+    return success;
   }
 }
 

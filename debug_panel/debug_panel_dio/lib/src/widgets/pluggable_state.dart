@@ -196,19 +196,14 @@ class _RequestRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(
-                          external?.title ?? uri.toString(),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            color: DebugPanelColors.text,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
                         Text.rich(
                           TextSpan(
                             children: <InlineSpan>[
+                              if (start != null)
+                                TextSpan(
+                                  text:
+                                      '${start.toString().substring(11, 19)}  ',
+                                ),
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
                                 child: Padding(
@@ -216,14 +211,12 @@ class _RequestRow extends StatelessWidget {
                                   child: external == null
                                       ? Tag(
                                           label: text.method,
-                                          color: DebugPanelColors.method(
-                                            text.method,
-                                          ),
+                                          color: DebugPanelColors.textMuted,
                                           width: 44,
                                         )
                                       : Tag(
                                           label: external.source,
-                                          color: DebugPanelColors.warning,
+                                          color: DebugPanelColors.textMuted,
                                           width: 44,
                                         ),
                                 ),
@@ -236,7 +229,7 @@ class _RequestRow extends StatelessWidget {
                                     : text.statusLabel(),
                                 style: TextStyle(
                                   color: external != null
-                                      ? DebugPanelColors.textMuted
+                                      ? DebugPanelColors.success
                                       : DebugPanelColors.status(
                                           text.statusCode,
                                         ),
@@ -249,11 +242,6 @@ class _RequestRow extends StatelessWidget {
                                 ),
                               if (size != null)
                                 TextSpan(text: '  ·  ${debugPanelBytes(size)}'),
-                              if (start != null)
-                                TextSpan(
-                                  text:
-                                      '  ·  ${start.toString().substring(11, 19)}',
-                                ),
                             ],
                           ),
                           maxLines: 1,
@@ -261,6 +249,16 @@ class _RequestRow extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: DebugPanelColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          external?.title ?? uri.toString(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: DebugPanelColors.text,
+                            height: 1.3,
                           ),
                         ),
                       ],
