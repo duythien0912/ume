@@ -143,13 +143,15 @@ void main() {
     await tester.tap(find.text('purchase'));
     await tester.pumpAndSettle();
     expect(find.text('Options'), findsNothing);
-    await tester.tap(find.byTooltip('Copy as cURL'));
+    // The request body is open as soon as the row expands.
+    expect(find.textContaining('"name": "purchase"', findRichText: true), findsOneWidget);
+    await tester.tap(find.byTooltip('Copy as cURL').first);
     await tester.pump();
     expect(clipboard, startsWith('curl -X POST "https://www.google-analytics'));
     expect(clipboard, contains('"name":"purchase"'));
 
     // Copy everything about the event.
-    await tester.tap(find.byTooltip('Copy request and response'));
+    await tester.tap(find.byTooltip('Copy request and response').first);
     await tester.pump();
     expect(clipboard, contains('Status: Logged'));
     expect(clipboard, contains('--- cURL ---'));

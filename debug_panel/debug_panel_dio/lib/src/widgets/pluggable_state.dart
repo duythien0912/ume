@@ -283,6 +283,25 @@ class _RequestRow extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ...<Widget>[
+                    const SizedBox(width: 4),
+                    DebugPanelCopyButton(
+                      tooltip: 'Copy request and response',
+                      icon: Icons.copy_all_rounded,
+                      size: 17,
+                      dense: true,
+                      color: DebugPanelColors.text,
+                      text: text.fullText,
+                    ),
+                    DebugPanelCopyButton(
+                      tooltip: 'Copy as cURL',
+                      icon: Icons.terminal_rounded,
+                      size: 17,
+                      dense: true,
+                      color: DebugPanelColors.text,
+                      text: () => text.curl,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -304,8 +323,6 @@ class _Details extends StatelessWidget {
     final error = text.error;
     final finalUri = text.finalUri;
     final redirects = text.redirects;
-    final start = text.response.startTime;
-    final end = text.response.endTime;
     final requestBytes = text.requestBytes;
     final responseBytes = text.responseBytes;
     return Padding(
@@ -317,36 +334,6 @@ class _Details extends StatelessWidget {
           _Field(label: 'URL', value: '${text.uri}'),
           if (finalUri != null) _Field(label: 'Final', value: '$finalUri'),
           if (redirects != null) _Field(label: 'Redirects', value: redirects),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: start == null
-                    ? const SizedBox.shrink()
-                    : _Field(
-                        label: 'Time',
-                        value: end == null || text.external != null
-                            ? '$start'
-                            : '$start → ${'$end'.substring(11)}',
-                      ),
-              ),
-              DebugPanelCopyButton(
-                tooltip: 'Copy request and response',
-                icon: Icons.copy_all_rounded,
-                size: 17,
-                dense: true,
-                color: DebugPanelColors.text,
-                text: text.fullText,
-              ),
-              DebugPanelCopyButton(
-                tooltip: 'Copy as cURL',
-                icon: Icons.terminal_rounded,
-                size: 17,
-                dense: true,
-                color: DebugPanelColors.text,
-                text: () => text.curl,
-              ),
-            ],
-          ),
           if (text.requestHeaders != null)
             _Section.text(
               title: 'Request headers',
@@ -359,6 +346,7 @@ class _Details extends StatelessWidget {
               title: 'Request body',
               note: requestBytes == null ? null : debugPanelBytes(requestBytes),
               load: text.requestBodyText,
+              initiallyOpen: true,
             ),
           if (text.external == null)
             _Section.text(title: 'Options', headers: true, text: text.options),
