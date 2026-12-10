@@ -300,10 +300,10 @@ class _InspectorOverlayRenderState {
   final _SelectionInfo selectionInfo;
 
   @override
-  bool operator ==(dynamic other) {
+  bool operator ==(Object other) {
     if (other.runtimeType != runtimeType) return false;
 
-    final _InspectorOverlayRenderState typedOther = other;
+    final typedOther = other as _InspectorOverlayRenderState;
     return overlayRect == typedOther.overlayRect &&
         selected == typedOther.selected &&
         listEquals<_TransformedRect>(candidates, typedOther.candidates);
@@ -323,9 +323,9 @@ class _TransformedRect {
   final Matrix4 transform;
 
   @override
-  bool operator ==(dynamic other) {
+  bool operator ==(Object other) {
     if (other.runtimeType != runtimeType) return false;
-    final _TransformedRect typedOther = other;
+    final typedOther = other as _TransformedRect;
     return rect == typedOther.rect && transform == typedOther.transform;
   }
 
