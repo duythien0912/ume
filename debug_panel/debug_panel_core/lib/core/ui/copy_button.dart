@@ -128,7 +128,7 @@ class _DebugPanelCopyActionState extends State<DebugPanelCopyAction>
         backgroundColor: DebugPanelColors.surfaceMuted,
         textStyle: Theme.of(
           context,
-        ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+        ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w400),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         minimumSize: const Size(0, 30),
         fixedSize: const Size.fromHeight(30),

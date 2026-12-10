@@ -23,6 +23,18 @@ class HttpContainer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sources of external requests (e.g. "GA4") the list hides. Kept here so
+  /// the choice survives closing the panel.
+  Set<String> get hiddenSources => UnmodifiableSetView(_hiddenSources);
+  final Set<String> _hiddenSources = <String>{};
+
+  void setSourceHidden(String source, bool hidden) {
+    final changed = hidden
+        ? _hiddenSources.add(source)
+        : _hiddenSources.remove(source);
+    if (changed) notifyListeners();
+  }
+
   void clearRequests() {
     _requests.clear();
     notifyListeners();

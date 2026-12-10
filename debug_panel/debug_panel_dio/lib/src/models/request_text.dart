@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../constants/constants.dart';
 import '../constants/extensions.dart';
+import 'external_request.dart';
 
 const JsonEncoder _encoder = JsonEncoder.withIndent('  ');
 const int _maxPrettyChars = 512 * 1024;
@@ -82,6 +83,9 @@ class RequestText {
 
   RequestOptions get _request => response.requestOptions;
 
+  /// Set when another tool recorded this request without Dio.
+  late final ExternalRequest? external = externalRequestOf(response);
+
   /// Null when the request never got a response (network error, timeout).
   int? get statusCode => response.statusCode;
 
@@ -143,7 +147,7 @@ class RequestText {
 
   /// A shell command that replays the request. Built on demand, so the
   /// body isn't kept twice.
-  String get curl => _buildCurl();
+  String get curl => external?.curl ?? _buildCurl();
 
   /// Everything about the request and its response in one block of text;
   /// big bodies are formatted off the UI thread first.
@@ -187,6 +191,7 @@ class RequestText {
   static const Set<String> _ownExtras = <String>{
     DIO_EXTRA_START_TIME,
     DIO_EXTRA_END_TIME,
+    DIO_EXTRA_EXTERNAL,
   };
 
   static String _ms(Duration? d) => d == null ? '-' : '${d.inMilliseconds} ms';
@@ -234,7 +239,7 @@ class RequestText {
     if (start != null) {
       buffer.writeln(
         'Time: ${start.toUtc().toIso8601String()}'
-        '${end == null ? '' : ' → ${end.toUtc().toIso8601String()} '
+        '${end == null || external != null ? '' : ' → ${end.toUtc().toIso8601String()} '
                   '(${response.duration!.inMilliseconds} ms)'}',
       );
     }
@@ -255,7 +260,7 @@ class RequestText {
 
     section('Error', error);
     section('Redirects', redirects);
-    section('Options', options);
+    if (external == null) section('Options', options);
     section('Request headers', requestHeaders);
     section('Request body', requestBody);
     section('Response headers', responseHeaders);
@@ -267,6 +272,8 @@ class RequestText {
 
   /// "200 OK", or the error message when there was no response.
   String statusLabel() {
+    final external = this.external;
+    if (external != null) return external.status;
     final code = statusCode;
     final message = response.statusMessage;
     if (code == null)

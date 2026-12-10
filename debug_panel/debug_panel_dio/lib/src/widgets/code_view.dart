@@ -189,7 +189,7 @@ class Tag extends StatelessWidget {
           maxLines: 1,
           style: TextStyle(
             fontSize: 10.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w400,
             color: color,
             letterSpacing: 0.4,
             height: 1.2,

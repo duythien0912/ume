@@ -4,23 +4,25 @@ import 'package:flutter/material.dart';
 class DebugPanelColors {
   DebugPanelColors._();
 
-  static const Color background = Color(0xFF0B0B12);
-  static const Color surface = Color(0xFF14141D);
-  static const Color surfaceMuted = Color(0xFF1D1D29);
-  static const Color border = Color(0xFF272736);
-  static const Color text = Color(0xFFE8E8F0);
-  static const Color textMuted = Color(0xFF8B8BA3);
-  static const Color accent = Color(0xFF8B6CFF);
-  static const Color success = Color(0xFF34D399);
-  static const Color warning = Color(0xFFFBBF24);
-  static const Color danger = Color(0xFFF87171);
-  static const Color info = Color(0xFF60A5FA);
+  static const Color background = Color(0xFFFFFFFF);
+  static const Color surface = Color(0xFFF5F5F9);
+  static const Color surfaceMuted = Color(0xFFEDEDF3);
+  static const Color border = Color(0xFFE2E2EA);
+  static const Color text = Color(0xFF16161D);
+  static const Color textMuted = Color(0xFF6B6B80);
+  static const Color accent = Color(0xFF6D4AFF);
+  static const Color success = Color(0xFF047857);
+  static const Color warning = Color(0xFFB45309);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color info = Color(0xFF1D4ED8);
+
+  /// The floating button stays dark so it shows on any app screen.
   static const Color fab = Color(0xFF14141D);
 
-  static const Color jsonKey = Color(0xFF7DD3FC);
-  static const Color jsonString = Color(0xFFA3E635);
-  static const Color jsonNumber = Color(0xFFFBBF24);
-  static const Color jsonLiteral = Color(0xFFC4B5FD);
+  static const Color jsonKey = Color(0xFF0369A1);
+  static const Color jsonString = Color(0xFF4D7C0F);
+  static const Color jsonNumber = Color(0xFFB45309);
+  static const Color jsonLiteral = Color(0xFF7C3AED);
 
   /// GET green, POST purple, PUT/PATCH amber, DELETE red, anything else blue.
   static Color method(String method) {
@@ -50,16 +52,16 @@ class DebugPanelColors {
 
 final TextTheme _textTheme = ThemeData(
   useMaterial3: true,
-  brightness: Brightness.dark,
+  brightness: Brightness.light,
 ).textTheme;
 
 /// The theme the panel and its tools render with.
 final ThemeData debugPanelTheme = ThemeData(
   useMaterial3: true,
-  brightness: Brightness.dark,
+  brightness: Brightness.light,
   colorScheme: ColorScheme.fromSeed(
     seedColor: DebugPanelColors.accent,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     primary: DebugPanelColors.accent,
     surface: DebugPanelColors.background,
     onSurface: DebugPanelColors.text,
@@ -82,7 +84,7 @@ final ThemeData debugPanelTheme = ThemeData(
     titleTextStyle: _textTheme.titleLarge?.copyWith(
       color: DebugPanelColors.text,
       fontSize: 17,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w400,
     ),
   ),
   snackBarTheme: SnackBarThemeData(
@@ -107,11 +109,11 @@ final ThemeData debugPanelTheme = ThemeData(
     dividerColor: DebugPanelColors.border,
     labelStyle: _textTheme.labelLarge?.copyWith(
       fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w400,
     ),
     unselectedLabelStyle: _textTheme.labelLarge?.copyWith(
       fontSize: 13,
-      fontWeight: FontWeight.w500,
+      fontWeight: FontWeight.w400,
     ),
     labelPadding: const EdgeInsets.symmetric(horizontal: 12),
     tabAlignment: TabAlignment.start,

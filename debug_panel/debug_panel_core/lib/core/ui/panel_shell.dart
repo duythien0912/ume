@@ -223,7 +223,7 @@ class _ToolChip extends StatelessWidget {
                   tool.displayName,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                     color: selected
                         ? DebugPanelColors.text
                         : DebugPanelColors.textMuted,

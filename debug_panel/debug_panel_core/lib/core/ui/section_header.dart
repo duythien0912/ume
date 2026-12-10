@@ -48,7 +48,7 @@ class DebugPanelSectionHeader extends StatelessWidget {
               title,
               style: const TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 color: DebugPanelColors.text,
               ),
             ),

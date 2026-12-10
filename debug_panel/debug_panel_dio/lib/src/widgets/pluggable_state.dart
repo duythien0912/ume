@@ -7,6 +7,7 @@ import 'package:debug_panel_core/debug_panel_core.dart';
 import '../constants/extensions.dart';
 import '../instances.dart';
 
+import '../models/external_request.dart';
 import '../models/request_text.dart';
 import '../pluggable.dart';
 import 'code_view.dart';
@@ -40,9 +41,21 @@ class DioPluggableState extends State<DioInspector> {
 
   @override
   Widget build(BuildContext context) {
-    final all = InspectorInstance.httpContainer.requests;
-    final requests = _frozen ?? all;
-    final waiting = all.length - requests.length;
+    final container = InspectorInstance.httpContainer;
+    final hidden = container.hiddenSources;
+    bool shown(Response<dynamic> r) =>
+        !hidden.contains(externalRequestOf(r)?.source);
+    final all = container.requests;
+    final visible = all.where(shown).toList();
+    final requests = (_frozen ?? all).where(shown).toList();
+    final waiting = visible.length - requests.length;
+    final hiddenCount = all.length - visible.length;
+    // Every source in the list, plus hidden ones so they can be shown again.
+    // Sorted, so a switch doesn't move as rows from other sources arrive.
+    final sources = <String>{
+      for (final r in all) ?externalRequestOf(r)?.source,
+      ...hidden,
+    }.toList()..sort();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -52,21 +65,32 @@ class DioPluggableState extends State<DioInspector> {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  waiting > 0
-                      ? '${requests.length} requests · $waiting new'
-                      : '${requests.length} requests',
+                  <String>[
+                    '${requests.length} requests',
+                    if (waiting > 0) '$waiting new',
+                    if (hiddenCount > 0) '$hiddenCount hidden',
+                  ].join(' · '),
                   style: const TextStyle(
                     fontSize: 12,
                     color: DebugPanelColors.textMuted,
                   ),
                 ),
               ),
+              for (final source in sources)
+                _SourceSwitch(
+                  source: source,
+                  shown: !hidden.contains(source),
+                  onChanged: (show) {
+                    setState(() => _expanded = _frozen = null);
+                    container.setSourceHidden(source, !show);
+                  },
+                ),
               TextButton.icon(
                 onPressed: all.isEmpty
                     ? null
                     : () {
                         setState(() => _expanded = _frozen = null);
-                        InspectorInstance.httpContainer.clearRequests();
+                        container.clearRequests();
                       },
                 icon: const Icon(Icons.delete_outline_rounded, size: 16),
                 label: const Text('Clear'),
@@ -76,7 +100,9 @@ class DioPluggableState extends State<DioInspector> {
                   minimumSize: const Size(0, 28),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: Theme.of(context).textTheme.labelMedium,
+                  textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -85,8 +111,10 @@ class DioPluggableState extends State<DioInspector> {
         const Divider(),
         Expanded(
           child: requests.isEmpty
-              ? const EmptyHint(
-                  'No requests yet. Dio calls show up here.',
+              ? EmptyHint(
+                  hiddenCount > 0
+                      ? 'Every request is hidden. Turn a switch on to see it.'
+                      : 'No requests yet. Dio calls show up here.',
                   icon: Icons.wifi_tethering_rounded,
                 )
               : ListView.separated(
@@ -142,10 +170,11 @@ class _RequestRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = RequestText.of(response);
+    final external = text.external;
     final uri = text.uri;
     final start = response.startTime;
-    final duration = response.duration;
-    final size = text.responseBytes;
+    final duration = external == null ? response.duration : null;
+    final size = external == null ? text.responseBytes : text.requestBytes;
     return Container(
       decoration: BoxDecoration(
         color: expanded ? DebugPanelColors.surface : null,
@@ -173,11 +202,17 @@ class _RequestRow extends StatelessWidget {
                 children: <Widget>[
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
-                    child: Tag(
-                      label: text.method,
-                      color: DebugPanelColors.method(text.method),
-                      width: 58,
-                    ),
+                    child: external == null
+                        ? Tag(
+                            label: text.method,
+                            color: DebugPanelColors.method(text.method),
+                            width: 58,
+                          )
+                        : Tag(
+                            label: external.source,
+                            color: DebugPanelColors.warning,
+                            width: 58,
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -185,13 +220,14 @@ class _RequestRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          '${uri.path.isEmpty ? '/' : uri.path}'
-                          '${uri.hasQuery ? '?${uri.query}' : ''}',
+                          external?.title ??
+                              '${uri.path.isEmpty ? '/' : uri.path}'
+                                  '${uri.hasQuery ? '?${uri.query}' : ''}',
                           maxLines: expanded ? null : 1,
                           overflow: expanded ? null : TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                             color: DebugPanelColors.text,
                             height: 1.3,
                           ),
@@ -201,14 +237,18 @@ class _RequestRow extends StatelessWidget {
                           TextSpan(
                             children: <InlineSpan>[
                               TextSpan(
-                                text: text.statusCode == null
+                                text: external != null
+                                    ? external.status
+                                    : text.statusCode == null
                                     ? 'Failed'
                                     : text.statusLabel(),
                                 style: TextStyle(
-                                  color: DebugPanelColors.status(
-                                    text.statusCode,
-                                  ),
-                                  fontWeight: FontWeight.w600,
+                                  color: external != null
+                                      ? DebugPanelColors.success
+                                      : DebugPanelColors.status(
+                                          text.statusCode,
+                                        ),
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
                               if (duration != null)
@@ -284,7 +324,7 @@ class _Details extends StatelessWidget {
                     ? const SizedBox.shrink()
                     : _Field(
                         label: 'Time',
-                        value: end == null
+                        value: end == null || text.external != null
                             ? '$start'
                             : '$start → ${'$end'.substring(11)}',
                       ),
@@ -320,7 +360,8 @@ class _Details extends StatelessWidget {
               note: requestBytes == null ? null : debugPanelBytes(requestBytes),
               load: text.requestBodyText,
             ),
-          _Section.text(title: 'Options', headers: true, text: text.options),
+          if (text.external == null)
+            _Section.text(title: 'Options', headers: true, text: text.options),
           if (text.responseHeaders != null)
             _Section.text(
               title: 'Response headers',
@@ -472,6 +513,59 @@ class _SectionState extends State<_Section> {
                   ),
           ),
       ],
+    );
+  }
+}
+
+/// Shows or hides the rows of one external source, such as analytics events.
+class _SourceSwitch extends StatelessWidget {
+  const _SourceSwitch({
+    required this.source,
+    required this.shown,
+    required this.onChanged,
+  });
+
+  final String source;
+  final bool shown;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: shown ? 'Hide $source rows' : 'Show $source rows',
+      child: InkWell(
+        onTap: () => onChanged(!shown),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                source,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: shown
+                      ? DebugPanelColors.text
+                      : DebugPanelColors.textMuted,
+                ),
+              ),
+              SizedBox(
+                width: 40,
+                height: 28,
+                child: FittedBox(
+                  child: Switch(
+                    value: shown,
+                    onChanged: onChanged,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

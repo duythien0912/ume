@@ -1,0 +1,20 @@
+name: debug_panel_firebase
+description: "Firebase Analytics events for debug_panel_dio: each event shows in the Network list with a Measurement Protocol cURL to copy."
+version: 1.0.0
+repository: https://github.com/duythien0912/ume/tree/debug-panel/debug_panel/debug_panel_firebase
+topics: [debug, firebase, analytics, devtools]
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.7.0
+  debug_panel_dio: ^1.1.0
+
+dev_dependencies:
+  debug_panel_core: ^1.0.0
+  flutter_test:
+    sdk: flutter
