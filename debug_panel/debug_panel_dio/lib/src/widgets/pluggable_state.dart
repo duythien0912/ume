@@ -60,7 +60,7 @@ class DioPluggableState extends State<DioInspector> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+          padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
           child: Row(
             children: <Widget>[
               Expanded(
@@ -194,7 +194,7 @@ class _RequestRow extends StatelessWidget {
               message: 'Copied request and response',
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -203,12 +203,12 @@ class _RequestRow extends StatelessWidget {
                     child: external == null
                         ? Tag(
                             label: text.method,
-                            color: DebugPanelColors.method(text.method),
+                            color: DebugPanelColors.textMuted,
                             width: 58,
                           )
                         : Tag(
                             label: external.source,
-                            color: DebugPanelColors.warning,
+                            color: DebugPanelColors.textMuted,
                             width: 58,
                           ),
                   ),
@@ -242,7 +242,7 @@ class _RequestRow extends StatelessWidget {
                                     : text.statusLabel(),
                                 style: TextStyle(
                                   color: external != null
-                                      ? DebugPanelColors.success
+                                      ? DebugPanelColors.textMuted
                                       : DebugPanelColors.status(
                                           text.statusCode,
                                         ),
@@ -255,6 +255,11 @@ class _RequestRow extends StatelessWidget {
                                 ),
                               if (size != null)
                                 TextSpan(text: '  ·  ${debugPanelBytes(size)}'),
+                              if (start != null)
+                                TextSpan(
+                                  text:
+                                      '  ·  ${start.toString().substring(11, 19)}',
+                                ),
                             ],
                           ),
                           maxLines: 1,
@@ -267,20 +272,6 @@ class _RequestRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (start != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8, top: 1),
-                      child: Text(
-                        start.toString().substring(11, 19),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: DebugPanelColors.textMuted,
-                          fontFeatures: <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
-                        ),
-                      ),
-                    ),
                   ...<Widget>[
                     const SizedBox(width: 4),
                     DebugPanelCopyButton(
@@ -324,7 +315,7 @@ class _Details extends StatelessWidget {
     final requestBytes = text.requestBytes;
     final responseBytes = text.responseBytes;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 12, 12),
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -382,7 +373,7 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

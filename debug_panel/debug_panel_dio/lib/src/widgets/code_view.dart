@@ -31,7 +31,7 @@ class CodeBlock extends StatelessWidget {
     final gutter = '${lines.length}'.length * 7.5 + 4;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       decoration: BoxDecoration(
         color: DebugPanelColors.surface,
         borderRadius: BorderRadius.circular(8),
@@ -191,7 +191,6 @@ class Tag extends StatelessWidget {
             fontSize: 10.5,
             fontWeight: FontWeight.w400,
             color: color,
-            letterSpacing: 0.4,
             height: 1.2,
           ),
         ),

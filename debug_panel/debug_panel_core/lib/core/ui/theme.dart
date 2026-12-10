@@ -19,34 +19,16 @@ class DebugPanelColors {
   /// The floating button stays dark so it shows on any app screen.
   static const Color fab = Color(0xFF14141D);
 
-  static const Color jsonKey = Color(0xFF0369A1);
-  static const Color jsonString = Color(0xFF4D7C0F);
-  static const Color jsonNumber = Color(0xFFB45309);
-  static const Color jsonLiteral = Color(0xFF7C3AED);
+  static const Color jsonKey = text;
+  static const Color jsonString = info;
+  static const Color jsonNumber = info;
+  static const Color jsonLiteral = info;
 
-  /// GET green, POST purple, PUT/PATCH amber, DELETE red, anything else blue.
-  static Color method(String method) {
-    switch (method) {
-      case 'GET':
-        return success;
-      case 'POST':
-        return accent;
-      case 'PUT':
-      case 'PATCH':
-        return warning;
-      case 'DELETE':
-        return danger;
-      default:
-        return info;
-    }
-  }
-
-  /// 2xx green, 3xx blue, 4xx amber, 5xx and no response red.
+  /// Only failures stand out: 4xx amber, 5xx and no response red.
   static Color status(int? code) {
     if (code == null || code >= 500) return danger;
     if (code >= 400) return warning;
-    if (code >= 300) return info;
-    return success;
+    return textMuted;
   }
 }
 
@@ -120,10 +102,8 @@ final ThemeData debugPanelTheme = ThemeData(
   ),
 );
 
-/// Monospace text for payloads and values.
+/// Text for payloads and values, in the default font.
 const TextStyle debugPanelMonoStyle = TextStyle(
-  fontFamily: 'monospace',
-  fontFamilyFallback: <String>['Menlo', 'Courier', 'RobotoMono'],
   fontSize: 12,
   height: 1.5,
   color: DebugPanelColors.text,
