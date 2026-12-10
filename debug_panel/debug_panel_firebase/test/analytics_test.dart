@@ -49,10 +49,6 @@ void main() {
     DebugPanelAnalytics.reset();
     DebugPanelAnalytics.defaultScreenClass = 'MainActivity';
     DebugPanelAnalytics.sessionId = () async => 1796721737;
-    DebugPanelAnalytics.loadAppInfo = () async => <String, Object?>{
-      'platform': 'ANDROID',
-      'app_info': <String, Object?>{'id': 'com.example', 'version': '3.3.9'},
-    };
   });
 
   tearDown(() {
@@ -115,7 +111,7 @@ void main() {
     expect(curl, contains('"nan":"NaN"'));
   });
 
-  test('shown body adds what the SDK attaches; the cURL leaves it out', () async {
+  test('params add what the SDK adds, under web stream names', () async {
     InspectorInstance.httpContainer.clearRequests();
     DebugPanelAnalytics.logEvent('screen_view', <String, Object?>{
       'screen_name': 'splash',
@@ -125,49 +121,55 @@ void main() {
       'screen_class': '/home',
     });
     DebugPanelAnalytics.logEvent('login', <String, Object?>{'method': 'otp'});
+    DebugPanelAnalytics.logEvent('otp_fail', <String, Object?>{
+      'screen_name': 'login-phone',
+    });
     await DebugPanelAnalytics.flush();
 
     // The list is newest first.
     final rows = InspectorInstance.httpContainer.requests.reversed.toList();
-    Map<String, Object?> sdk(int i) =>
-        (rows[i].requestOptions.data as Map)['firebase_sdk']
+    Map<String, Object?> params(int i) =>
+        (((rows[i].requestOptions.data as Map)['events'] as List).single
+                as Map)['params']
             as Map<String, Object?>;
     expect(rows.map((r) => externalRequestOf(r)!.title).toList(), <String>[
       'screen_view',
       'screen_view',
       'login',
+      'otp_fail',
     ]);
-    expect(sdk(0)['event_params'], <String, Object?>{
-      'firebase_event_origin': 'app',
-      'firebase_screen': 'splash',
-      'firebase_screen_class': 'MainActivity',
-      'ga_session_id': 1796721737,
+    expect(params(0), <String, Object?>{
+      'platform': 'android',
+      'screen_name': 'splash',
+      'screen_class': 'MainActivity',
+      'session_id': 1796721737,
     });
-    expect(sdk(1)['event_params'], <String, Object?>{
-      'firebase_event_origin': 'app',
-      'firebase_screen': 'home',
-      'firebase_screen_class': '/home',
-      'firebase_previous_screen': 'splash',
-      'firebase_previous_class': 'MainActivity',
-      'ga_session_id': 1796721737,
+    expect(params(1), <String, Object?>{
+      'platform': 'android',
+      'screen_name': 'home',
+      'screen_class': '/home',
+      'session_id': 1796721737,
     });
-    // Other events carry the current screen, not the previous one.
-    expect(sdk(2)['event_params'], <String, Object?>{
-      'firebase_event_origin': 'app',
-      'firebase_screen': 'home',
-      'firebase_screen_class': '/home',
-      'ga_session_id': 1796721737,
+    // Later events carry the current screen.
+    expect(params(2), <String, Object?>{
+      'platform': 'android',
+      'screen_name': 'home',
+      'screen_class': '/home',
+      'method': 'otp',
+      'session_id': 1796721737,
     });
-    expect(sdk(2)['platform'], 'ANDROID');
-    expect(sdk(2)['app_info'], containsPair('version', '3.3.9'));
+    // A value the app passed wins over the SDK's.
+    expect(params(3)['screen_name'], 'login-phone');
+    // The cURL sends the same body that is shown.
     final curl = externalRequestOf(rows[2])!.curl!;
-    expect(curl, isNot(contains('firebase_sdk')));
-    expect(curl, contains('"params":{"method":"otp"}'));
+    expect(curl, contains(jsonEncode(rows[2].requestOptions.data)));
   });
 
   testWidgets('events show in Network, copy as cURL, and hide with GA4', (
     tester,
   ) async {
+    // No session id to wait for, so rows are added as events are logged.
+    DebugPanelAnalytics.sessionId = null;
     final dio = Dio()..httpClientAdapter = _OkAdapter();
     await tester.pumpWidget(
       MaterialApp(

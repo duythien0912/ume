@@ -1,22 +1,18 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:ui';
 
 import 'package:debug_panel_dio/debug_panel_dio.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:flutter/foundation.dart';
 
 /// Shows Firebase Analytics events in the Network list of `debug_panel_dio`.
 ///
 /// The Firebase SDK sends events in its own batched format, so each event is
 /// shown as the GA4 Measurement Protocol request that carries the same data.
-/// Its cURL posts to the validation server by default, which checks the
-/// payload and records nothing. Set `GA_API_SECRET` in the shell first.
-///
-/// The shown body also has a `firebase_sdk` block: what the SDK adds to the
-/// event on its own (screen, session, app and device), named as in the
-/// BigQuery export. The cURL leaves that block out.
+/// Its params are the ones passed to `logEvent`, plus the ones the SDK adds
+/// on its own, under the names a web stream sends them: `platform`,
+/// `screen_name`, `screen_class` and `session_id`. The cURL posts that body
+/// to the validation server by default, which checks the payload and records
+/// nothing. Set `GA_API_SECRET` in the shell first.
 class DebugPanelAnalytics {
   DebugPanelAnalytics._();
 
@@ -43,28 +39,19 @@ class DebugPanelAnalytics {
   /// Activity on Android, the root view controller on iOS.
   static String? defaultScreenClass;
 
-  /// App and device fields the SDK adds to every batch. Read once.
-  static Future<Map<String, Object?>> Function() loadAppInfo = _appInfo;
-
   /// Where the cURL posts; use `/mp/collect` to record the event for real.
   static Uri endpoint = Uri.parse(
     'https://www.google-analytics.com/debug/mp/collect',
   );
 
-  static Future<Map<String, Object?>>? _appInfoFuture;
   static Future<void> _pending = Future<void>.value();
   static String? _screen;
   static String? _screenClass;
-  static String? _previousScreen;
-  static String? _previousScreenClass;
 
-  /// Forgets the tracked screen and the cached app info (tests).
+  /// Forgets the current screen (tests).
   static void reset() {
     _screen = null;
     _screenClass = null;
-    _previousScreen = null;
-    _previousScreenClass = null;
-    _appInfoFuture = null;
   }
 
   /// Records one event as it was passed to `FirebaseAnalytics.logEvent`.
@@ -72,13 +59,31 @@ class DebugPanelAnalytics {
   static void logEvent(String name, [Map<String, Object?>? parameters]) {
     if (!enabled) return;
     try {
-      _log(name, parameters);
+      final time = DateTime.now();
+      final params = sdkParams(name, parameters);
+      final readSession = sessionId;
+      if (readSession == null) {
+        _add(name, params, time);
+        return;
+      }
+      // Platform channel calls answer in order, so rows keep event order.
+      final added = readSession().then(
+        (id) => _add(name, <String, Object?>{
+          ...params,
+          if (id != null && !params.containsKey('session_id')) 'session_id': id,
+        }, time),
+        onError: (Object e) {
+          _warn(name, e);
+          _add(name, params, time);
+        },
+      );
+      _pending = Future.wait<void>(<Future<void>>[_pending, added]);
     } catch (e) {
       _warn(name, e);
     }
   }
 
-  /// Resolves once the `firebase_sdk` block of every row so far is filled.
+  /// Resolves once every event logged so far is in the Network list.
   static Future<void> flush() => _pending;
 
   static void _warn(String name, Object e) {
@@ -89,38 +94,28 @@ class DebugPanelAnalytics {
     }());
   }
 
-  /// The screen fields the SDK adds to [name]. Like the SDK, a
-  /// `screen_view` makes its `screen_name` the current screen.
-  static Map<String, Object?> _trackScreen(
+  /// [parameters] plus what the SDK adds to the event, without
+  /// `session_id`. Like the SDK, a `screen_view` sets the current screen,
+  /// which every later event carries. Values the app passed win.
+  static Map<String, Object?> sdkParams(
     String name,
     Map<String, Object?>? parameters,
   ) {
-    final isScreenView = name == 'screen_view';
-    if (isScreenView) {
-      _previousScreen = _screen;
-      _previousScreenClass = _screenClass;
+    if (name == 'screen_view') {
       _screen = parameters?['screen_name']?.toString();
       _screenClass =
           parameters?['screen_class']?.toString() ?? defaultScreenClass;
     }
     return <String, Object?>{
-      'firebase_event_origin': 'app',
-      if (_screen != null) 'firebase_screen': _screen,
-      if (_screenClass != null) 'firebase_screen_class': _screenClass,
-      if (isScreenView && _previousScreen != null)
-        'firebase_previous_screen': _previousScreen,
-      if (isScreenView && _previousScreenClass != null)
-        'firebase_previous_class': _previousScreenClass,
+      'platform': defaultTargetPlatform.name.toLowerCase(),
+      if (_screen != null) 'screen_name': _screen,
+      if (_screenClass != null) 'screen_class': _screenClass,
+      ...?parameters,
     };
   }
 
-  static void _log(String name, Map<String, Object?>? parameters) {
-    final time = DateTime.now();
-    final screen = _trackScreen(name, parameters);
-    final body = measurementProtocolBody(name, parameters, time: time);
-    // Filled in place once the session id and app info are read, so the
-    // row shows at once and in the order the events were logged.
-    final sdk = <String, Object?>{'event_params': screen};
+  static void _add(String name, Map<String, Object?> params, DateTime time) {
+    final body = measurementProtocolBody(name, params, time: time);
     final url = endpoint.replace(
       queryParameters: <String, String>{
         'firebase_app_id': firebaseAppId ?? 'FIREBASE_APP_ID',
@@ -135,7 +130,7 @@ class DebugPanelAnalytics {
         headers: <String, dynamic>{
           Headers.contentTypeHeader: Headers.jsonContentType,
         },
-        data: <String, Object?>{...body, 'firebase_sdk': sdk},
+        data: body,
       ),
       ExternalRequest(
         source: source,
@@ -144,31 +139,7 @@ class DebugPanelAnalytics {
         curl: curl(body),
       ),
     );
-    final fill = _fill(sdk, screen).catchError((Object e) => _warn(name, e));
-    _pending = Future.wait<void>(<Future<void>>[_pending, fill]);
   }
-
-  static Future<void> _fill(
-    Map<String, Object?> sdk,
-    Map<String, Object?> screen,
-  ) async {
-    final session = await sessionId?.call();
-    final app = await (_appInfoFuture ??= loadAppInfo());
-    sdk.addAll(sdkFields(screen: screen, session: session, app: app));
-  }
-
-  /// What the SDK adds to the event beyond its own parameters.
-  static Map<String, Object?> sdkFields({
-    required Map<String, Object?> screen,
-    required int? session,
-    required Map<String, Object?> app,
-  }) => <String, Object?>{
-    'event_params': <String, Object?>{
-      ...screen,
-      if (session != null) 'ga_session_id': session,
-    },
-    ...app,
-  };
 
   /// The Measurement Protocol body for one event (Firebase stream).
   static Map<String, Object?> measurementProtocolBody(
@@ -201,35 +172,4 @@ class DebugPanelAnalytics {
   }
 
   static String _quote(String value) => "'${value.replaceAll("'", r"'\''")}'";
-
-  static Future<Map<String, Object?>> _appInfo() async {
-    final package = await PackageInfo.fromPlatform();
-    final device = <String, Object?>{
-      'operating_system': Platform.isIOS ? 'iOS' : 'Android',
-      'language': PlatformDispatcher.instance.locale.toLanguageTag(),
-    };
-    final info = DeviceInfoPlugin();
-    if (Platform.isAndroid) {
-      final android = await info.androidInfo;
-      device
-        ..['operating_system_version'] = android.version.release
-        ..['mobile_brand_name'] = android.brand
-        ..['mobile_model_name'] = android.model;
-    } else if (Platform.isIOS) {
-      final ios = await info.iosInfo;
-      device
-        ..['operating_system_version'] = ios.systemVersion
-        ..['mobile_brand_name'] = 'Apple'
-        ..['mobile_model_name'] = ios.utsname.machine;
-    }
-    return <String, Object?>{
-      'platform': Platform.operatingSystem.toUpperCase(),
-      'app_info': <String, Object?>{
-        'id': package.packageName,
-        'version': package.version,
-        'build': package.buildNumber,
-      },
-      'device': device,
-    };
-  }
 }

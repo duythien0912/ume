@@ -2,7 +2,7 @@
 
 Firebase Analytics events in the Network list of [`debug_panel_dio`](https://pub.dev/packages/debug_panel_dio).
 
-- Each event shows as a `GA4` row with the event name and its parameters.
+- Each event shows as a `GA4` row with the event name and its parameters, plus what the Firebase SDK adds to the event under the names a web stream sends: `platform`, `screen_name`, `screen_class` and `session_id`.
 - The row holds the GA4 Measurement Protocol request that carries the same event. Copy it as cURL, or copy everything with Copy all.
 - The `GA4` switch in the list header hides or shows event rows.
 
@@ -14,6 +14,9 @@ PluginManager.instance.register(DioInspector(dio: dio));
 DebugPanelAnalytics.enabled = true;
 DebugPanelAnalytics.firebaseAppId = Firebase.app().options.appId;
 DebugPanelAnalytics.appInstanceId = await FirebaseAnalytics.instance.appInstanceId;
+DebugPanelAnalytics.sessionId = FirebaseAnalytics.instance.getSessionId;
+// The screen_class the SDK adds when the app sends none.
+DebugPanelAnalytics.defaultScreenClass = Platform.isIOS ? 'FlutterViewController' : 'MainActivity';
 
 // Next to each FirebaseAnalytics call:
 DebugPanelAnalytics.logEvent(name, parameters);
