@@ -202,24 +202,10 @@ class _RequestRow extends StatelessWidget {
                               if (start != null)
                                 TextSpan(
                                   text:
-                                      '${start.toString().substring(11, 19)}  ',
+                                      '${start.toString().substring(11, 19)}  ·  ',
                                 ),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: external == null
-                                      ? Tag(
-                                          label: text.method,
-                                          color: DebugPanelColors.textMuted,
-                                          width: 44,
-                                        )
-                                      : Tag(
-                                          label: external.source,
-                                          color: DebugPanelColors.textMuted,
-                                          width: 44,
-                                        ),
-                                ),
+                              TextSpan(
+                                text: '${external?.source ?? text.method}  ·  ',
                               ),
                               TextSpan(
                                 text: external != null
