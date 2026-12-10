@@ -172,7 +172,6 @@ class _RequestRow extends StatelessWidget {
     final uri = text.uri;
     final start = response.startTime;
     final duration = external == null ? response.duration : null;
-    final size = external == null ? text.responseBytes : text.requestBytes;
     return Container(
       decoration: BoxDecoration(
         color: expanded ? DebugPanelColors.surface : null,
@@ -226,8 +225,6 @@ class _RequestRow extends StatelessWidget {
                                 TextSpan(
                                   text: '  ·  ${duration.inMilliseconds} ms',
                                 ),
-                              if (size != null)
-                                TextSpan(text: '  ·  ${debugPanelBytes(size)}'),
                             ],
                           ),
                           maxLines: 1,
